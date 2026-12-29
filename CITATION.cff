@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use 404 Engine or its methods, please cite it, together with Scream-P100 and Strata, which it is built on."
+title: "404 Engine: Qwen 4 35B on two Tesla P100s"
+type: software
+authors:
+  - name: "Junk GPU Lab"
+version: 1.0.0
+date-released: 2026-12-29
+license: MIT
+repository-code: "https://github.com/junkgpulab/404-engine"
+abstract: "An inference engine for Qwen4-35B-A3B (UD-Q4_K_XL) on two Tesla P100 16 GB cards. Built on the Q4E engine of Scream-P100, with its writing part rewritten."
+references:
+  - type: software
+    title: "Scream-P100"
+    authors:
+      - name: "Megla123 and the Scream-P100 contributors"
+    repository-code: "https://github.com/Megla123/Scream-P100"
+  - type: software
+    title: "Strata"
+    authors:
+      - name: "Niko1221 and the Strata contributors"
+    repository-code: "https://github.com/Niko1221/Strata"

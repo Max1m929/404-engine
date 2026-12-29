@@ -69,6 +69,10 @@ Everything we tried, with the numbers and the failures: `EXPERIMENTS.md`.
 - Prose stays under 300 tokens per second
 - Long chats are slower: 284-293 on code behind 4K to 32K tokens, measured with a slightly older version
 
+## Citing
+
+If you use 404 Engine or its methods, please cite Junk GPU Lab, "404 Engine", version 1.0.0 (2026), and Scream-P100, which it is built on. Details: `CITATION.cff`.
+
 ## Thanks
 
 llama.cpp and ggml, Strata and sFNX, Scream-P100, and Unsloth for the model file. MIT licence. `LICENSE` and `NOTICE.md` say what is whose.
