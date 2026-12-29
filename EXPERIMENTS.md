@@ -93,3 +93,17 @@ One chat, 64K context, temperature 0, tokens per second:
 - A clean install from this page measured 403 in the middle, 429 at the top, and 36 of 80 tasks at 404 or more. A third run gave 401 / 426 / 32.
 - Behind 4K to 61K tokens, with a slightly older version: 213-289 tok/s, against 143-180 for the Q4E.
 - The goal was 300 everywhere. Prose did not get there.
+
+## 29 December: copying at most 4 words instead of 7
+
+Found by Moez2705, a viewer on YouTube. Same engine, same two cards, 175 W a card, temperature 0, one run of each; only `--lookup` differs.
+
+| Test | `--lookup 7` | `--lookup 4` |
+|---|---|---|
+| HumanEval+, 80 tasks, middle / top / at 404 or more | 401 / 426 / 32 | 470 / 503 / 79 |
+| file edit, Python | 389 | 468 |
+| Snake game, first 512 tokens | 383 | 391 |
+| story | 225 | 225 |
+
+- All 80 answers and the three other texts are the same, word for word.
+- It helps where the answer repeats text. New text hardly changes.

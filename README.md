@@ -12,18 +12,22 @@ Two P100s, 175 W a card, one chat, temperature 0, through the server, tokens per
 
 | Test | 404 Engine |
 |---|---|
-| 80 short Python tasks (HumanEval+), middle speed | **403** |
-| The same 80 tasks, fastest / how many reach 404 | **429** / 36 |
-| Python file edit / text file edit | **391 / 394** |
-| Snake game, first 512 tokens / whole game | **380** / 355 |
+| 80 short Python tasks (HumanEval+), middle speed | **470** |
+| The same 80 tasks, fastest / how many reach 404 | **503** / 79 |
+| Python file edit | **468** |
+| Snake game, first 512 tokens / whole game | **391** / 355* |
 | New Python program | **341** |
 | C++ program | **328** |
 | Reasoning | **339-372** |
 | Prose | **234-268** |
 
+**29 December:** the engine now copies at most 4 repeated words at a time instead of 7 (`--lookup`). That took the 80 tasks from 401 to 470 and a file edit from 389 to 468, with the same answers word for word. Found by Moez2705, a viewer on YouTube. Thank you. Already installed? Update, then run `profile404.py` again.
+
+*Whole game, Python program, C++, reasoning and prose were measured on 28 December with the old setting. The video and the white paper show the old speeds too.
+
 Answers in the 80 tasks repeat part of the question, and edits copy most of the file, so both run faster than wholly new text. 75 of the 80 tasks are solved correctly.
 
-The same 80 tasks on the same two cards: llama.cpp 45 (standard settings, 28 Dec 2026), Strata 0.1.74 96 (4 Dec), Scream's split engine 248, Scream's Q4E 268, 404 Engine 403. These projects keep improving, so look at their pages for today's numbers.
+The same 80 tasks on the same two cards: llama.cpp 45 (standard settings, 28 Dec 2026), Strata 0.1.74 96 (4 Dec), Scream's split engine 248, Scream's Q4E 268, 404 Engine 470. These projects keep improving, so look at their pages for today's numbers.
 
 ## What you need
 
