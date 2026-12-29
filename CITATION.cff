@@ -10,6 +10,12 @@ license: MIT
 repository-code: "https://github.com/junkgpulab/404-engine"
 abstract: "An inference engine for Qwen4-35B-A3B (UD-Q4_K_XL) on two Tesla P100 16 GB cards. Built on the Q4E engine of Scream-P100, with its writing part rewritten."
 references:
+  - type: report
+    title: "404 Engine: Faster Mixture-of-Experts Decoding on Two Tesla P100 Cards from 2016"
+    authors:
+      - name: "Junk GPU Lab"
+    doi: 10.5281/zenodo.25764960
+    year: 2026
   - type: software
     title: "Scream-P100"
     authors:

@@ -60,7 +60,7 @@ It runs the 80 tasks and prints one line with your cards, power limit, middle sp
 3. **The right number of guesses.** Before every step the engine picks how many words to guess by what gives the most good tokens per millisecond, up to 7.
 4. **Skipping what can't win.** A rough score rules out nearly all 248,320 words; only a few hundred get the exact one.
 
-Everything we tried, with the numbers and the failures: `EXPERIMENTS.md`.
+Everything we tried, with the numbers and the failures: `EXPERIMENTS.md`. The white paper: https://doi.org/10.5281/zenodo.25764960
 
 ## Limits
 
@@ -71,7 +71,7 @@ Everything we tried, with the numbers and the failures: `EXPERIMENTS.md`.
 
 ## Citing
 
-If you use 404 Engine or its methods, please cite Junk GPU Lab, "404 Engine", version 1.0.0 (2026), and Scream-P100, which it is built on. Details: `CITATION.cff`.
+If you use 404 Engine or its methods, please cite Junk GPU Lab, "404 Engine", version 1.0.0 (2026), and Scream-P100, which it is built on. Details: `CITATION.cff`. White paper: [doi:10.5281/zenodo.25764960](https://doi.org/10.5281/zenodo.25764960).
 
 ## Thanks
 
