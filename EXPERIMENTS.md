@@ -107,3 +107,20 @@ Found by Moez2705, a viewer on YouTube. Same engine, same two cards, 175 W a car
 
 - All 80 answers and the three other texts are the same, word for word.
 - It helps where the answer repeats text. New text hardly changes.
+
+## 29 December: 256K tokens of context, and copying from the whole chat
+
+Both from Moez2705, who tested them first. Same two cards, 175 W a card, temperature 0, `--lookup 4`, one run of each. "Whole chat" is `LOOKUP_SCAN` 1 << 18 instead of 1 << 16.
+
+| Test | 64K | 256K | 256K, whole chat |
+|---|---|---|---|
+| HumanEval+, 80 tasks, middle / top | 468 / 502 | 461 / 493 | 456 / 490 |
+| Python / story | 351 / 229 | 343 / 223 | 338 / 221 |
+| the same behind 33K tokens | 288 / 202 | 285 / 200 | 284 / 199 |
+| copying a file from ~90K tokens back | - | 330 | 400 |
+| reading 34K / 102K / 258K tokens | 2297 / - / - | 2290 / 2229 / 2052 | 2259 / 2214 / 2044 |
+| system RAM in use | 22 GB | 29 GB | 29 GB |
+
+- All 80 answers and the other texts are the same in every column, word for word. The copied file is right to the letter.
+- Three passwords hidden in 258K tokens: the first two came back in full. The answer was cut off by our own limit of 120 tokens inside the third, which had begun right. Moez2705 got all three back from 243K tokens.
+- The small drop from the second to the third column is within what single runs and warmer cards give.

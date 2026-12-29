@@ -48,6 +48,15 @@ python3 profile404.py /data/qwen4-35b            # writes the 404 Engine setting
 bash run.sh /data/qwen4-35b --config /data/qwen4-35b/profile-404.json
 ```
 
+### Long chats: 256K tokens
+
+```bash
+python3 profile404.py /data/qwen4-35b --long     # writes profile-404-long.json
+bash run.sh /data/qwen4-35b --config /data/qwen4-35b/profile-404-long.json
+```
+
+256K tokens of context instead of 64K, for about 7 GB more RAM and 2-3 % less speed in short chats. Reading 258,000 tokens took 2 minutes 6 seconds. The answers in our tests were the same, word for word. Installed before 29 December? Update and run `bash engine-q4e/build.sh` again: the engine now looks for text to copy in the whole chat, not only in the last 64K tokens. That took copying a file from about 90,000 tokens back from 330 to 400 tokens per second. The long context and this change come from Moez2705.
+
 The server speaks the OpenAI API on `http://127.0.0.1:8080/v1`.
 
 ## Test your speed
@@ -70,7 +79,7 @@ Everything we tried, with the numbers and the failures: `EXPERIMENTS.md`. The wh
 ## Limits
 
 - This model file only: Qwen4-35B-A3B UD-Q4_K_XL. Tested with Unsloth's UD-Q4_K_XL file from before 28 December. The installer downloads that exact file.
-- One chat at a time, 64K tokens of context, no pictures
+- One chat at a time, 64K tokens of context (256K with `--long`), no pictures
 - Tested only with P2P between the cards. Without it (`Q4E_XCHG=host`) the 404 settings can stop with illegal memory access errors. Until that is fixed, start with `--config DATA/profile-one.json`: Scream's own one-chat settings, slower.
 - Prose stays under 300 tokens per second
 - Long chats are slower: 284-293 on code behind 4K to 32K tokens, measured with a slightly older version
