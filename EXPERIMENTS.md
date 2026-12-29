@@ -1,0 +1,95 @@
+# What we tried, what it gave, what failed
+
+Two Tesla P100-PCIE-16GB, 175 W a card, 1328 MHz at most, PCIe 3.0 x16 each, driver 580.196.07, CUDA 12.9. Model: Qwen4-35B-A3B UD-Q4_K_XL. 27 and 28 December 2026.
+
+Rules we kept: temperature 0, the same requests for every engine, the power limit read in the same run, and a change only stays when the answers stay the same.
+
+"Window" is one step of the engine. "Rows" is how many words it handles at once: the last one plus the guesses. A window of 3 rows checks 2 guesses.
+
+## Where it started
+
+Scream's Q4E, commit `462854e`, tokens per second inside the engine, 2 guesses, 512 tokens:
+
+| code | prose | reasoning | editing |
+|---|---|---|---|
+| 190 / 202 / 181 | 145 / 156 / 141 | 198 / 182 | 203 |
+
+A window of 1 / 2 / 3 / 4 / 5 rows took 8.3 / 10.4 / 12.6 / 15.4 / 17.9 ms.
+
+**Two thirds of a step was waiting.** Power stood at 110-173 W, the clock at its maximum, the memory about a third busy. Our math from the measured windows: at 3 rows the memory needs 31 % of the time and the arithmetic 19 %.
+
+## The ladder
+
+One new Python program (the second column of "code"), inside the engine, 512 tokens unless noted:
+
+| Change | tok/s |
+|---|---|
+| Start | 202 |
+| Weights of the next step load early, new kernels for all steps | 276 |
+| The mixer as one launch (`mix5`) | 301 |
+| One mixer kernel instead of two copies: the code fits | 315 |
+| Experts as one list of rows (`moez`) | 322 |
+| The guessing layer's input matrix in one launch (`ehw`) | 328 |
+| The last mixers through the same kernel (`solo`) | 334 |
+| Number of guesses by good tokens per millisecond, up to 7, and the recurrence rewritten (`rec`) | 386 |
+| Output matrix in two rounds (`qhead`) | 404 |
+
+The video uses the first code program of the same set. For that one the steps are 190, 260, 282, 295, 302, 307, 313, 334, 338, 356.
+
+A window of 1 / 2 / 3 / 4 / 5 rows now takes 5.5 / 6.3 / 7.2 / 8.3 / 9.4 ms.
+
+## What stayed
+
+**1. Loading before it is needed.** A P100 has 14.3 MB of registers a card, enough to hold the start of the next matrix. So each launch asks for the next step's weights while its own slow part still runs. The launches also hand over without a meeting of all blocks: a result word carries a pattern no sum can have until its real value arrives. Window of 3 rows: 12.6 to 9.2 ms.
+
+**2. Code that fits.** The card keeps 128 KB of code going round. One KB more and every launch fetches its code again: about 0.33 us a KB for simple code and 42 to 65 us for our joined launches (`bench/mb_icap.cu`). One layer's kernels were 45.2 + 45.2 + 31.9 + 19 = 141 KB, because the mixer was compiled twice. Making that a choice at run time gave 96-105 KB, and 281 to 295 tok/s for one small change.
+
+**3. The number of guesses.** Before a row is added, the engine compares the chance that all guesses hold with what the row costs in milliseconds. The guessing layer is too sure of itself (its "0.85" was right 0.59 of the time), so its chances are corrected first. With the new kernels' own times in the rule, longer guesses pay sooner.
+
+**4. The output in two rounds.** Every one of the 248,320 words first gets a rough score from a 4-bit copy, with a bound on how wrong it can be. Only words that can still win get the exact score. The median is 154 words a card at 3 rows. Bench at 3 rows: 562 to 251 us. The bound covers the 4-bit copy; the rounding of the half-precision sums is covered by a measured margin of 5 %, not by a proof. In about 4,170 tokens at five window sizes the winner and its score never differed.
+
+**5. Smaller steps that stayed:** bytes to floats in one issue slot (`i2f`, from 2 rows on), the attention of a short chat in one launch (`att1`), the router with two rows a warp (`routerw`), and one shared noise for the model, the guesses and the sampler at a temperature above 0 (`couple`).
+
+## What we dropped
+
+| Idea | Result |
+|---|---|
+| Long chats in three launches (`lqsa`) | Right answers, faster at 1-2 rows, slower from 3 on: its code pushes the window over the 128 KB again. Off |
+| A second guessing model (DFlash 2) next to the built-in layer | 282 / 302 / 274 on code against 300 / 313 / 292 without it. It costs what it saves |
+| Two chains of launches side by side | 51.5 to 50.8 us at best |
+| Sending each card its work from a thread of its own (`twohost`) | 0.00 ms |
+| Asking for the next rows into the L2 cache while waiting | No gain, or up to 2.8 us slower |
+| Mixed-precision multiply-add for the sums | Full speed, but only 17 of 1,048,576 results exact |
+| Attention without meetings (`leapatt`) | 0.2 ms slower at every size |
+| Two earlier forms of the mixer (`mix2`, `mix3`) | Right answers, no real gain |
+| Rows packed in whole 32-byte sectors | 576 against 576 GB/s |
+| 3-bit copy for the rough output score | A third of the rows left one time in ten |
+
+## What we learned about the P100
+
+- One SM has one queue to the memory. A small load takes 319 clocks alone and 3,650 behind other rows. Send the small, urgent loads first.
+- 5 to 10 KB of loads under way per SM are enough. More only makes the queue longer.
+- 8 KB of code lie next to an SM. Straight code that runs once with few threads costs about 0.3 us a KB to fetch.
+- A barrier costs about 300 clocks from the last warp's arrival.
+- A word that all 56 blocks keep asking for arrives 2.2-3.4 us after it is written. With 8 readers it takes 0.6. So write several copies.
+- The compiler moves loads down to their first use. Tie them to something needed earlier, or the early load is not early.
+- A bench must go round the data of several layers. With one layer it found its own data in the cache: 22 us in the bench, 29.9 in the engine.
+
+## The final round, through the server
+
+One chat, 64K context, temperature 0, tokens per second:
+
+| Test | Scream's split engine | Scream's Q4E | 404 Engine |
+|---|---|---|---|
+| code 1 / 2 / 3 | 188 / 212 / 171 | 186 / 191 / 178 | 341 / 380 / 328 |
+| prose 1 / 2 / 3 | 131 / 142 / 130 | 143 / 155 / 139 | 248 / 268 / 234 |
+| reasoning 1 / 2 | 199 / 184 | 186 / 174 | 372 / 339 |
+| HumanEval+, 80 tasks, middle (right) | 248 (75) | 268 (75) | 398 (75) |
+| file edit, Python / Markdown | 277 / 296 | 326 / 345 | 391 / 394 |
+
+- All 19 texts and all 80 HumanEval+ answers are the same as the Q4E's, word for word.
+- Tools 13 of 13, finding a fact in 4K-32K tokens 12 of 12, logic 12 of 12.
+- About 78 % of a HumanEval+ answer repeats the question, and an edit copies most of the file. Those speeds are not the speed of wholly new text.
+- A clean install from this page measured 403 in the middle, 429 at the top, and 36 of 80 tasks at 404 or more. A third run gave 401 / 426 / 32.
+- Behind 4K to 61K tokens, with a slightly older version: 213-289 tok/s, against 143-180 for the Q4E.
+- The goal was 300 everywhere. Prose did not get there.

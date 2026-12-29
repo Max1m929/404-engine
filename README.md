@@ -1,0 +1,74 @@
+# 404 Engine
+
+**Qwen 4 35B at 404 tokens per second and more, on two Tesla P100 cards from 2016.**
+
+> **This needs two Tesla P100 16 GB cards. It does not run on anything else.** Two P40s? [Scream](https://github.com/Megla123/Scream-P100) has a build for your cards.
+
+404 Engine is the Q4E engine of [Scream-P100](https://github.com/Megla123/Scream-P100) with its writing part rewritten for the P100. The model file stays the same, and so do the answers: at temperature 0 all 80 test answers match the original engine word for word.
+
+## Speed
+
+Two P100s, 175 W a card, one chat, temperature 0, through the server, tokens per second:
+
+| Test | 404 Engine |
+|---|---|
+| 80 short Python tasks (HumanEval+), middle speed | **403** |
+| The same 80 tasks, fastest / how many reach 404 | **429** / 36 |
+| Python file edit / text file edit | **391 / 394** |
+| Snake game, first 512 tokens / whole game | **380** / 355 |
+| New Python program | **341** |
+| C++ program | **328** |
+| Reasoning | **339-372** |
+| Prose | **234-268** |
+
+Answers in the 80 tasks repeat part of the question, and edits copy most of the file, so both run faster than wholly new text. 75 of the 80 tasks are solved correctly.
+
+The same 80 tasks on the same two cards: llama.cpp 45 (standard settings, 28 Dec 2026), Strata 0.1.74 96 (4 Dec), Scream's split engine 248, Scream's Q4E 268, 404 Engine 403. These projects keep improving, so look at their pages for today's numbers.
+
+## What you need
+
+- Two Tesla P100 16 GB (PCIe), each ideally in a PCIe 3.0 x16 slot, with "Above 4G Decoding" on in the BIOS
+- Real airflow: these cards have no fans
+- Linux x86-64, 64 GB of RAM, about 40 GB of free disk
+- NVIDIA driver 580 (the last branch for this card) and CUDA 12.x (tested: 12.9; CUDA 13 can't build for the P100)
+- gcc (tested: 13.3), CMake 3.22+, git, Python 3.10+
+
+## Install
+
+```bash
+bash check.sh                                    # checks cards, driver, CUDA, memory; stops if something is missing
+bash engine-q4e/build.sh                         # builds the engine
+bash setup.sh /data/qwen4-35b                    # downloads the server and the model (36 GB)
+python3 profile404.py /data/qwen4-35b            # writes the 404 Engine settings
+bash run.sh /data/qwen4-35b --config /data/qwen4-35b/profile-404.json
+```
+
+The server speaks the OpenAI API on `http://127.0.0.1:8080/v1`.
+
+## Test your speed
+
+```bash
+python3 speedtest.py --port 8080
+```
+
+It runs the 80 tasks and prints one line with your cards, power limit, middle speed and top speed. Tell us what you get.
+
+## What makes it fast
+
+1. **Loading before it is needed.** The weights of the next step are on their way while the present step still calculates.
+2. **Code that fits.** One layer's kernels were 141 KB, and the card keeps 128 KB of code close by. Now they fit.
+3. **The right number of guesses.** Before every step the engine picks how many words to guess by what gives the most good tokens per millisecond, up to 7.
+4. **Skipping what can't win.** A rough score rules out nearly all 248,320 words; only a few hundred get the exact one.
+
+Everything we tried, with the numbers and the failures: `EXPERIMENTS.md`.
+
+## Limits
+
+- This model file only: Qwen4-35B-A3B UD-Q4_K_XL
+- One chat at a time, 64K tokens of context, no pictures
+- Prose stays under 300 tokens per second
+- Long chats are slower: 284-293 on code behind 4K to 32K tokens, measured with a slightly older version
+
+## Thanks
+
+llama.cpp and ggml, Strata and sFNX, Scream-P100, and Unsloth for the model file. MIT licence. `LICENSE` and `NOTICE.md` say what is whose.
