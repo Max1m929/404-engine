@@ -1,4 +1,20 @@
-# 404 Engine on 32 GB RAM — 135 tok/s on a warm repeat with 64,000 input tokens
+# 404 Engine on 32 GB RAM — 221.52 tok/s on a short story prompt
+
+Two Tesla P100 PCIe 16 GB cards at **125 W each**, Qwen4 35B UD-Q4_K_XL, one chat, temperature 0. On [Junk GPU Lab’s original 404 Engine](https://github.com/junkgpulab/404-engine/tree/373bc238f7bd149e5b40360995bccf234e03bc3b), the full P2P profile decoded **220.51 tok/s first and 221.52 tok/s on repeat** with 48 input tokens, 4,096 reserved positions and 768 generated tokens. These are decode rates, excluding model load and prompt processing.
+
+| Same original binary, short prompt | Warm repeat (tok/s) |
+|---|---:|
+| Host exchange | 152.44 |
+| P2P exchange only | 152.80 |
+| P2P + Joint + Leap + Flow + Mix5 + Solo | **221.52** |
+
+All 14 generations across seven configurations produced identical token IDs. The full configuration was **45.3% faster than host exchange** in this comparison. Switching transport alone gained only 0.24%. These are single pairs, not sustained throughput guarantees. The optimized kernels are upstream’s work; this fork provides the low-memory profiles and measurements.
+
+- **[Standard host-only build](profile/low-memory-32gb/README.md)** — the default recommendation for a normal Linux host with IOMMU enabled.
+- **[Optional performance experiment](profile/low-memory-32gb/PERFORMANCE.md)** — for qualified bare-metal P2P systems only. The original binary can probe peers even when host exchange is selected. Read the hardware and DMA-isolation requirements before running it.
+- **[Measured stages and method](profile/low-memory-32gb/PERFORMANCE_RESULTS.md)** — first vs repeat, actual transport, draft counts and token hashes.
+
+## Standard host-only profile — 135.01 tok/s on repeat at 64,000 input tokens
 
 This fork adds an optional [32 GB system RAM profile](profile/low-memory-32gb/README.md) to [Junk GPU Lab’s 404 Engine](https://github.com/junkgpulab/404-engine/tree/373bc238f7bd149e5b40360995bccf234e03bc3b). Tested with Qwen4 35B UD-Q4_K_XL, two Tesla P100 PCIe 16 GB cards at 125 W each, host-only inter-GPU exchange, MTP and lookup.
 
