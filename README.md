@@ -1,8 +1,14 @@
-# 404 Engine on 32 GB RAM — 221.52 tok/s at 48 input tokens, 166.91 at 64,000 (warm decode)
+# 404 Engine on 32 GB RAM — 374 tok/s median on Python tasks, 193.39 tok/s story decode at 64k input
 
-Two Tesla P100 PCIe 16 GB cards at **125 W each**, Qwen4 35B UD-Q4_K_XL, one chat, temperature 0. On [Junk GPU Lab’s original 404 Engine](https://github.com/junkgpulab/404-engine/tree/373bc238f7bd149e5b40360995bccf234e03bc3b), the full P2P profile decoded **220.51 tok/s first and 221.52 tok/s on repeat** with 48 input tokens, 4,096 reserved positions and 768 generated tokens. These are decode rates, excluding model load and prompt processing.
+**[Original 80-task Python speed test](profile/low-memory-32gb/PERFORMANCE_RESULTS.md#upstream-python-speed-test-on-32-gb): 374 tok/s median, 401 peak** on two P100s at 125 W each. The upstream server profile ran on 32 GB in a temporary process group with swap disabled for that group. This measures function completion speed, not code correctness.
 
-**At 64,000 input tokens** in a 65,536-position window, the same full profile reached **162.05 tok/s first and 166.91 tok/s on repeat**, versus 79.20 and 123.32 with host exchange on the same binary. The warm run spent **218.22 s on prefill** and **4.60 s on decode**. All 24 generations across six lengths matched the historical token hashes, with zero prompt tokens reused. [Full context series](profile/low-memory-32gb/PERFORMANCE_RESULTS.md#context-series-65536-reserved-positions).
+**[Fresh story prompts](profile/low-memory-32gb/PERFORMANCE_RESULTS.md#upstream-build-with-fresh-story-prompts):** with conversation parking disabled, the upstream build reached **230.26 tok/s at 48 input tokens and 193.39 at 64,000** on repeat. At 64,000, it spent 31.38 s reading and 3.97 s generating 768 tokens, versus 218.22 s and 4.60 s in the earlier Solo profile. No prompt reuse. Output tokens matched within each new pair but differed from the earlier profile.
+
+## Earlier reduced-memory Solo profile
+
+Two Tesla P100 PCIe 16 GB cards at **125 W each**, Qwen4 35B UD-Q4_K_XL, one chat, temperature 0. On [Junk GPU Lab’s original 404 Engine](https://github.com/junkgpulab/404-engine/tree/373bc238f7bd149e5b40360995bccf234e03bc3b), the reduced-memory Solo P2P profile decoded **220.51 tok/s first and 221.52 tok/s on repeat** with 48 input tokens, 4,096 reserved positions and 768 generated tokens. These are decode rates, excluding model load and prompt processing.
+
+**At 64,000 input tokens** in a 65,536-position window, the same Solo profile reached **162.05 tok/s first and 166.91 tok/s on repeat**, versus 79.20 and 123.32 with host exchange on the same binary. The warm run spent **218.22 s on prefill** and **4.60 s on decode**. All 24 generations across six lengths matched the historical token hashes, with zero prompt tokens reused. [Full context series](profile/low-memory-32gb/PERFORMANCE_RESULTS.md#context-series-65536-reserved-positions).
 
 | Same original binary, short prompt | Warm repeat (tok/s) |
 |---|---:|
@@ -10,7 +16,7 @@ Two Tesla P100 PCIe 16 GB cards at **125 W each**, Qwen4 35B UD-Q4_K_XL, one cha
 | P2P exchange only | 152.80 |
 | P2P + Joint + Leap + Flow + Mix5 + Solo | **221.52** |
 
-All 14 generations across seven configurations produced identical token IDs. The full configuration was **45.3% faster than host exchange** in this comparison. Switching transport alone gained only 0.24%. These are single pairs, not sustained throughput guarantees. The optimized kernels are upstream’s work; this fork provides the low-memory profiles and measurements.
+All 14 generations across seven configurations produced identical token IDs. The Solo configuration was **45.3% faster than host exchange** in this comparison. Switching transport alone gained only 0.24%. These are single pairs, not sustained throughput guarantees. The optimized kernels are upstream’s work; this fork provides the low-memory profiles and measurements.
 
 - **[Standard host-only build](profile/low-memory-32gb/README.md)** — the default recommendation for a normal Linux host with IOMMU enabled.
 - **[Optional performance experiment](profile/low-memory-32gb/PERFORMANCE.md)** — for qualified bare-metal P2P systems only. The original binary can probe peers even when host exchange is selected. Read the hardware and DMA-isolation requirements before running it.
