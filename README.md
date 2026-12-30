@@ -1,6 +1,8 @@
-# 404 Engine on 32 GB RAM — 221.52 tok/s on a short story prompt
+# 404 Engine on 32 GB RAM — 221.52 tok/s at 48 input tokens, 166.91 at 64,000 (warm decode)
 
 Two Tesla P100 PCIe 16 GB cards at **125 W each**, Qwen4 35B UD-Q4_K_XL, one chat, temperature 0. On [Junk GPU Lab’s original 404 Engine](https://github.com/junkgpulab/404-engine/tree/373bc238f7bd149e5b40360995bccf234e03bc3b), the full P2P profile decoded **220.51 tok/s first and 221.52 tok/s on repeat** with 48 input tokens, 4,096 reserved positions and 768 generated tokens. These are decode rates, excluding model load and prompt processing.
+
+**At 64,000 input tokens** in a 65,536-position window, the same full profile reached **162.05 tok/s first and 166.91 tok/s on repeat**, versus 79.20 and 123.32 with host exchange on the same binary. The warm run spent **218.22 s on prefill** and **4.60 s on decode**. All 24 generations across six lengths matched the historical token hashes, with zero prompt tokens reused. [Full context series](profile/low-memory-32gb/PERFORMANCE_RESULTS.md#context-series-65536-reserved-positions).
 
 | Same original binary, short prompt | Warm repeat (tok/s) |
 |---|---:|
