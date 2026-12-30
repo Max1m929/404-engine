@@ -1,4 +1,26 @@
-# 404 Engine
+# 404 Engine on 32 GB RAM — 135 tok/s on a warm repeat with 64,000 input tokens
+
+This fork adds an optional [32 GB system RAM profile](profile/low-memory-32gb/README.md) to [Junk GPU Lab’s 404 Engine](https://github.com/junkgpulab/404-engine/tree/373bc238f7bd149e5b40360995bccf234e03bc3b). Tested with Qwen4 35B UD-Q4_K_XL, two Tesla P100 PCIe 16 GB cards at 125 W each, host-only inter-GPU exchange, MTP and lookup.
+
+**Decode only, not time to first token.** Each row is one pair of 768-token story generations at temperature 0. Both runs processed the entire input. At 64,000 input tokens the repeat took **223.20 s to read the prompt** and **5.69 s to generate**. The first generation at that length ran at **85.72 tok/s**.
+
+| Window | Input tokens | First at this length (tok/s) | Warm repeat (tok/s) |
+|---:|---:|---:|---:|
+| 4,096 | 48 | 49.78 | 164.03 |
+| 65,536 | 48 | 166.82 | 169.26 |
+| 65,536 | 4,096 | 70.44 | 152.84 |
+| 65,536 | 8,192 | 75.32 | 150.30 |
+| 65,536 | 16,384 | 80.87 | 145.95 |
+| 65,536 | 32,768 | 86.38 | 142.66 |
+| 65,536 | 64,000 | 85.72 | 135.01 |
+
+Longer prompts use synthetic station records before the same story request. No prompt tokens were reused. Outputs matched within each pair. A repeat is not a guaranteed sustained rate. [Test method, prefill times and capacity results](profile/low-memory-32gb/CONTEXT.md). The bundled lookup script defaults to the short 4,096-window workload.
+
+---
+
+## Original upstream README — Junk GPU Lab
+
+The following performance claims are upstream’s own benchmarks on a different setup.
 
 **Qwen 4 35B at 404 tokens per second and more, on two Tesla P100 cards from 2016.**
 
